@@ -1,0 +1,13 @@
+# Compilacion y archivos locales
+build/
+Debug/
+Release/
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+*.su
+Tests/test_access
+Tests/test_card
+Tests/test_system
