@@ -57,8 +57,8 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define RC522_NSS_Pin GPIO_PIN_4
-#define RC522_NSS_GPIO_Port GPIOA
+#define RC522_NSS_Pin GPIO_PIN_6
+#define RC522_NSS_GPIO_Port GPIOB
 #define LED_GREEN_Pin GPIO_PIN_0
 #define LED_GREEN_GPIO_Port GPIOB
 #define LED_RED_Pin GPIO_PIN_1
@@ -67,7 +67,7 @@ void Error_Handler(void);
 #define LED_YELLOW_GPIO_Port GPIOB
 #define BUZZER_Pin GPIO_PIN_11
 #define BUZZER_GPIO_Port GPIOB
-#define BTN_DELIVERY_Pin GPIO_PIN_12
+#define BTN_DELIVERY_Pin GPIO_PIN_8
 #define BTN_DELIVERY_GPIO_Port GPIOB
 #define RC522_RST_Pin GPIO_PIN_13
 #define RC522_RST_GPIO_Port GPIOB

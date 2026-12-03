@@ -32,7 +32,7 @@
 #define CMD_SOFT_RESET  0x0F
 
 /* Comandos de la tarjeta (PICC) */
-#define PICC_REQA       0x26
+#define PICC_WUPA       0x52   /* despierta tambien a tarjetas en HALT */
 #define PICC_ANTICOLL   0x93
 #define PICC_AUTH_A     0x60
 #define PICC_READ       0x30
@@ -160,11 +160,11 @@ uint8_t rc522_init(void)
 
 rc522_status_t rc522_request(void)
 {
-    uint8_t cmd = PICC_REQA;
+    uint8_t cmd = PICC_WUPA;
     uint8_t back[2];
     uint16_t bits = 0;
 
-    reg_write(REG_BIT_FRAMING, 0x07);         /* REQA usa 7 bits */
+    reg_write(REG_BIT_FRAMING, 0x07);         /* WUPA usa 7 bits */
     rc522_status_t st = transceive(CMD_TRANSCEIVE, &cmd, 1, back, sizeof back, &bits);
     reg_write(REG_BIT_FRAMING, 0x00);
     if (st != RC522_OK) {
@@ -275,4 +275,18 @@ void rc522_halt(void)
     calc_crc(buf, 2, &buf[2]);
     transceive(CMD_TRANSCEIVE, buf, 4, back, sizeof back, &bits);   /* no hay respuesta */
     bits_clear(REG_STATUS2, 0x08);                                  /* apaga Crypto1 */
+}
+
+void rc522_antenna(bool on)
+{
+    if (on) {
+        bits_set(REG_TX_CONTROL, 0x03);
+    } else {
+        bits_clear(REG_TX_CONTROL, 0x03);
+    }
+}
+
+uint8_t rc522_read_version(void)
+{
+    return reg_read(REG_VERSION);
 }

@@ -13,6 +13,7 @@
 #include "buttons.h"
 #include "indicators.h"
 #include "terminal.h"
+#include "hour_source.h"
 
 /* ---- falsos: lector RC522, servo y potenciometro ---- */
 bool        rc522_found = true;
@@ -20,6 +21,7 @@ uint8_t     rc522_version = 0x92;
 tag_id_t    current_tag;
 user_type_t tag_user_type;
 uint16_t    tag_read_count;
+bool        tag_in_field;
 card_req_t  card_write_mode;
 bool        card_write_ok;
 uint16_t    card_write_done_count;
@@ -28,9 +30,7 @@ static uint16_t servo_us;
 void servo_init(void) { servo_us = SERVO_US_CLOSED; }
 void servo_set_us(uint16_t us) { servo_us = us; }
 
-static uint8_t test_hour = 12;
-uint8_t adc_hour;
-uint8_t hour_read_adc(void) { return adc_hour = test_hour; }
+uint8_t hour_read_adc(void) { return 0; }   /* el potenciometro no se usa (CLOCK_USE_POT = 0) */
 
 /* ---- ayuda ---- */
 static int fails = 0, total = 0;
@@ -55,7 +55,7 @@ static void run_ms(uint32_t ms)              /* avanza el tiempo en pasos de 5 m
 }
 
 static void car(bool on)       { fake_set_input(PRESENCE_SW_GPIO_Port, PRESENCE_SW_Pin, !on); run_ms(100); }
-static void hour(uint8_t h)    { test_hour = h; run_ms(200); }
+static void hour(uint8_t h)    { clock_set(h, 0); run_ms(200); }
 
 static void card(user_type_t type, uint8_t id)
 {
@@ -87,9 +87,14 @@ static void pass_and_close(void)              /* el auto avanza, suelta y pasan 
 
 int main(void)
 {
+    SCENE("0. Reset con REPARTIDOR presionado: modo grabar RESIDENTE");
+    fake_set_input(GPIOB, BTN_DELIVERY_Pin, false);    /* boton presionado al arrancar */
     barrier_init(); presence_init(); btn_init();
+    fake_set_input(GPIOB, BTN_DELIVERY_Pin, true);     /* se suelta enseguida (antes de term_init) */
     access_init(); ind_init(); term_init();
+    CHECK(card_req == CARD_REQ_RESIDENT && card_req_count == 1);
     run_ms(100);
+    CHECK(btn_delivery_count == 0);                    /* soltarlo no cuenta como presion */
 
     SCENE("1. Arranque");
     CHECK(barrier_state == BARRIER_CLOSED && servo_us == SERVO_US_CLOSED);
@@ -173,6 +178,25 @@ int main(void)
     car(true); card(USER_VISITOR, 2);
     CHECK(access_result == ACCESS_AUTHORIZED);
     pass_and_close();
+
+    SCENE("12. Tarjeta ya en el lector antes de que llegue el auto");
+    car(false); run_ms(16000);
+    card(USER_RESIDENT, 1);                 /* se lee sin auto: se ignora */
+    tag_in_field = true;                    /* y se queda encima del lector */
+    d = access_decision_count;
+    CHECK(access_decision_count == d && !is_open());
+    car(true);                              /* llega el auto */
+    CHECK(access_decision_count == d + 1 && access_result == ACCESS_AUTHORIZED && is_open());
+    run_ms(5000);
+    CHECK(access_decision_count == d + 1);  /* tarjeta encima: no se repite la decision */
+    pass_and_close();
+    tag_in_field = false;
+
+    SCENE("13. Llega el auto sin tarjeta en el lector: no decide nada");
+    d = access_decision_count;
+    car(true); run_ms(1000);
+    CHECK(access_decision_count == d && !is_open());
+    car(false);
 
     printf("\ntest_system: %d pruebas, %d fallidas -> %s\n", total, fails, fails ? "REVISAR" : "TODO OK");
     return fails != 0;

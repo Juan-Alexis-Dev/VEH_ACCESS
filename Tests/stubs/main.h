@@ -12,8 +12,8 @@ extern GPIO_TypeDef fake_gpioa, fake_gpiob;
 
 typedef enum { GPIO_PIN_RESET = 0, GPIO_PIN_SET } GPIO_PinState;
 
-#define RC522_NSS_Pin           (1u << 4)
-#define RC522_NSS_GPIO_Port     GPIOA
+#define RC522_NSS_Pin           (1u << 6)
+#define RC522_NSS_GPIO_Port     GPIOB
 #define PRESENCE_SW_Pin         (1u << 8)
 #define PRESENCE_SW_GPIO_Port   GPIOA
 #define LED_GREEN_Pin           (1u << 0)
@@ -24,7 +24,7 @@ typedef enum { GPIO_PIN_RESET = 0, GPIO_PIN_SET } GPIO_PinState;
 #define LED_YELLOW_GPIO_Port    GPIOB
 #define BUZZER_Pin              (1u << 11)
 #define BUZZER_GPIO_Port        GPIOB
-#define BTN_DELIVERY_Pin        (1u << 12)
+#define BTN_DELIVERY_Pin        (1u << 8)
 #define BTN_DELIVERY_GPIO_Port  GPIOB
 #define RC522_RST_Pin           (1u << 13)
 #define RC522_RST_GPIO_Port     GPIOB

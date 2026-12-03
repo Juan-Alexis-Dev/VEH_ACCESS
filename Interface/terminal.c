@@ -9,6 +9,7 @@
 #include "presence.h"
 #include "tag_reader.h"
 #include "buttons.h"
+#include "hour_source.h"
 
 #ifndef VEH_PC_TEST
 #include "usart.h"
@@ -82,7 +83,7 @@ static void print_help(void)
     term_printf("\r\n=== VEH - control de acceso vehicular ===\r\n");
     term_printf("Lector RC522: %s (version 0x%02X)\r\n",
                 rc522_found ? "OK" : "NO RESPONDE - revisa cables", rc522_version);
-    term_printf("Hora del potenciometro: %u:00\r\n", reference_hour);
+    term_printf("Hora: %u:%02u (reloj x%u)\r\n", clock_hour, clock_minute, (unsigned)CLOCK_SPEED);
     term_printf("Teclas: r = grabar RESIDENTE, v = grabar VISITANTE,\r\n");
     term_printf("        b = borrar tarjeta, x = cancelar, h = esta ayuda\r\n\r\n");
 }
@@ -152,6 +153,13 @@ void term_init(void)
     last_delivery_count  = btn_delivery_count;
     last_emergency_count = btn_emergency_count;
     print_help();
+
+    /* Grabar tarjetas sin terminal: mantener un boton presionado al encender o dar reset */
+    if (btn_delivery_at_boot) {
+        handle_key('r');                    /* boton REPARTIDOR -> tarjeta RESIDENTE */
+    } else if (btn_emergency_at_boot) {
+        handle_key('v');                    /* boton EMERGENCIA -> tarjeta VISITANTE */
+    }
     term_printf("Barrera CERRADA. En espera de un auto.\r\n");
 }
 
@@ -164,7 +172,7 @@ void term_update(void)
 
     if (reference_hour != last_hour) {
         last_hour = reference_hour;
-        term_printf("Hora: %u:00\r\n", reference_hour);
+        term_printf("Hora: %u:%02u\r\n", clock_hour, clock_minute);
     }
 
     if (vehicle_present != last_present) {

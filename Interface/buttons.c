@@ -4,6 +4,8 @@
 
 uint16_t btn_delivery_count  = 0;
 uint16_t btn_emergency_count = 0;
+bool     btn_delivery_at_boot  = false;
+bool     btn_emergency_at_boot = false;
 
 typedef struct {
     GPIO_TypeDef *port;
@@ -31,6 +33,8 @@ void btn_init(void)
         buttons[i].pressed = buttons[i].raw;   /* si arranca presionado no cuenta */
         buttons[i].edge_ms = HAL_GetTick();
     }
+    btn_delivery_at_boot  = buttons[0].raw;   /* se guarda al inicio del arranque */
+    btn_emergency_at_boot = buttons[1].raw;
 }
 
 void btn_read(void)

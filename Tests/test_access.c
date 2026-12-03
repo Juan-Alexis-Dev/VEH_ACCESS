@@ -8,9 +8,9 @@
 /* variables de otros modulos que access.c lee */
 uint16_t tag_read_count, btn_delivery_count, btn_emergency_count;
 user_type_t tag_user_type;
+bool tag_in_field;
 bool vehicle_present;
 barrier_state_t barrier_state;
-uint8_t adc_hour;
 uint8_t hour_read_adc(void) { return 0; }
 
 static int fails = 0, total = 0;

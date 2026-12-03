@@ -17,7 +17,7 @@ uint16_t        access_decision_count = 0;
 static uint16_t last_tag_count;
 static uint16_t last_delivery_count;
 static uint16_t last_emergency_count;
-static uint32_t last_hour_ms;
+static bool     last_vehicle_present;
 
 /* Residente y emergencia: siempre. Visitante 7-22, repartidor 8-18 (fin excluido) */
 bool access_is_allowed(user_type_t type, uint8_t hour)
@@ -62,21 +62,19 @@ void access_decide(user_type_t type, uint8_t hour, uint32_t now_ms)
 void access_init(void)
 {
     lockout_init();
-    reference_hour       = hour_read_adc();
-    last_hour_ms         = HAL_GetTick();
+    clock_init();
+    reference_hour       = clock_hour;
     last_tag_count       = tag_read_count;
     last_delivery_count  = btn_delivery_count;
     last_emergency_count = btn_emergency_count;
+    last_vehicle_present = vehicle_present;
 }
 
 void access_update(void)
 {
     uint32_t now = HAL_GetTick();
 
-    if (now - last_hour_ms >= HOUR_READ_MS) {
-        last_hour_ms   = now;
-        reference_hour = hour_read_adc();
-    }
+    reference_hour = clock_update();
     lockout_update(now);
 
     /* Eventos nuevos (siempre se marcan como vistos) */
@@ -86,6 +84,13 @@ void access_update(void)
     last_tag_count       = tag_read_count;
     last_delivery_count  = btn_delivery_count;
     last_emergency_count = btn_emergency_count;
+
+    /* Llega un auto y ya hay una tarjeta sobre el lector: cuenta como tarjeta nueva */
+    bool car_arrived = vehicle_present && !last_vehicle_present;
+    last_vehicle_present = vehicle_present;
+    if (car_arrived && tag_in_field) {
+        new_tag = true;
+    }
 
     /* Solo se decide con la barrera cerrada y un auto sobre el microinterruptor */
     if (barrier_state != BARRIER_CLOSED || !vehicle_present) {
