@@ -32,12 +32,14 @@
 #define CMD_SOFT_RESET  0x0F
 
 /* Comandos de la tarjeta (PICC) */
-#define PICC_WUPA       0x52   /* despierta tambien a tarjetas en HALT */
+#define PICC_REQA       0x26   /* solo tarjetas nuevas; una en HALT espera a que la retiren */
 #define PICC_ANTICOLL   0x93
 #define PICC_AUTH_A     0x60
 #define PICC_READ       0x30
 #define PICC_WRITE      0xA0
 #define PICC_HALT       0x50
+
+#define STATUS2_CRYPTO1 0x08   /* MFCrypto1On */
 
 #define WAIT_MAX_MS     30
 
@@ -74,10 +76,10 @@ static rc522_status_t transceive(uint8_t cmd, const uint8_t *send, uint8_t send_
     uint8_t irq_en   = (cmd == CMD_AUTHENT) ? 0x12 : 0x77;
     uint8_t wait_irq = (cmd == CMD_AUTHENT) ? 0x10 : 0x30;
 
+    reg_write(REG_COMMAND, CMD_IDLE);         /* primero detiene lo anterior */
     reg_write(REG_COM_IEN, irq_en | 0x80);
     reg_write(REG_COM_IRQ, 0x7F);             /* borra banderas */
     reg_write(REG_FIFO_LEVEL, 0x80);          /* vacia FIFO */
-    reg_write(REG_COMMAND, CMD_IDLE);
 
     for (uint8_t i = 0; i < send_len; i++) {
         reg_write(REG_FIFO_DATA, send[i]);
@@ -93,6 +95,7 @@ static rc522_status_t transceive(uint8_t cmd, const uint8_t *send, uint8_t send_
         n = reg_read(REG_COM_IRQ);
         if (HAL_GetTick() - start > WAIT_MAX_MS) {
             bits_clear(REG_BIT_FRAMING, 0x80);
+            reg_write(REG_COMMAND, CMD_IDLE);
             return RC522_ERROR;
         }
     } while (!(n & 0x01) && !(n & wait_irq));  /* 0x01 = timeout interno (25 ms) */
@@ -122,6 +125,7 @@ static rc522_status_t transceive(uint8_t cmd, const uint8_t *send, uint8_t send_
 
 static void calc_crc(const uint8_t *data, uint8_t len, uint8_t out[2])
 {
+    reg_write(REG_COMMAND, CMD_IDLE);         /* el HALT deja el lector en Transceive */
     bits_clear(REG_DIV_IRQ, 0x04);
     reg_write(REG_FIFO_LEVEL, 0x80);
     for (uint8_t i = 0; i < len; i++) {
@@ -160,11 +164,13 @@ uint8_t rc522_init(void)
 
 rc522_status_t rc522_request(void)
 {
-    uint8_t cmd = PICC_WUPA;
+    uint8_t cmd = PICC_REQA;
     uint8_t back[2];
     uint16_t bits = 0;
 
-    reg_write(REG_BIT_FRAMING, 0x07);         /* WUPA usa 7 bits */
+    reg_write(REG_COMMAND, CMD_IDLE);         /* cancela cualquier comando que se haya quedado */
+    bits_clear(REG_STATUS2, STATUS2_CRYPTO1); /* apaga Crypto1 aunque la lectura anterior fallara */
+    reg_write(REG_BIT_FRAMING, 0x07);         /* REQA usa 7 bits */
     rc522_status_t st = transceive(CMD_TRANSCEIVE, &cmd, 1, back, sizeof back, &bits);
     reg_write(REG_BIT_FRAMING, 0x00);
     if (st != RC522_OK) {
@@ -218,7 +224,7 @@ rc522_status_t rc522_auth(uint8_t block, const uint8_t key[6], const uint8_t uid
     if (st != RC522_OK) {
         return st;
     }
-    return (reg_read(REG_STATUS2) & 0x08) ? RC522_OK : RC522_ERROR;   /* Crypto1 activo */
+    return (reg_read(REG_STATUS2) & STATUS2_CRYPTO1) ? RC522_OK : RC522_ERROR;   /* Crypto1 activo */
 }
 
 rc522_status_t rc522_read(uint8_t block, uint8_t data[16])
@@ -274,7 +280,8 @@ void rc522_halt(void)
 
     calc_crc(buf, 2, &buf[2]);
     transceive(CMD_TRANSCEIVE, buf, 4, back, sizeof back, &bits);   /* no hay respuesta */
-    bits_clear(REG_STATUS2, 0x08);                                  /* apaga Crypto1 */
+    reg_write(REG_COMMAND, CMD_IDLE);
+    bits_clear(REG_STATUS2, STATUS2_CRYPTO1);                       /* apaga Crypto1 */
 }
 
 void rc522_antenna(bool on)

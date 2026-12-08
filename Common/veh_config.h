@@ -8,7 +8,7 @@
 #define DELIVERY_END_HOUR        18
 
 /* Barrera */
-#define CLOSE_DELAY_MS           15000 /* baja 15 s despues de soltar el microinterruptor */
+#define CLOSE_DELAY_MS           5000 /* baja 15 s despues de soltar el microinterruptor */
 
 /* Rechazos y bloqueo */
 #define MAX_CONSECUTIVE_REJECTS  3
