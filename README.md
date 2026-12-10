@@ -5,6 +5,8 @@ A car stops on a limit switch, identifies itself with an RFID card (resident or 
 
 Everything runs locally: there is no gateway, no OLED display and no hardware real-time clock.
 
+https://github.com/user-attachments/assets/8e96a1ee-1517-4198-9ddd-b37a2266cd5a
+
 Team: **ALEXIS** (`Access/`, `Common/`), **IVAN** (`Barrier/`, `Core/`, `VEH.ioc`), **LUISA** (`Interface/`).
 
 | Document | Content |
